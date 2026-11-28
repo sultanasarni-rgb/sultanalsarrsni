@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مرصد الخدمات الصحية السعودي</title>
+<meta name="description" content="مرصد الخدمات الصحية في المملكة العربية السعودية – لوحة معلومات تفاعلية">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: command-center grid — filters header, KPI strip, chart rail | map + live feed | chart rail */
+:root{
+  --bg:#0b1220; --panel:#111a2e; --panel-2:#16213a; --line:#22304d; --fg:#e6ecf6; --muted:#8a9ab8; --dim:#56667f;
+  --map-sea:#0a1020; --map-edge:#2a3a5c; --accent:#38bdf8;
+  --c-blue:#38bdf8; --c-red:#ef4444; --c-orange:#f97316; --c-yellow:#facc15; --c-green:#22c55e; --c-violet:#a78bfa; --c-amber:#f59e0b;
+  --font:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#eef2f7; --panel:#ffffff; --panel-2:#f4f7fb; --line:#d9e1ec; --fg:#14213a; --muted:#5b6b85; --dim:#9aa7bb;
+  --map-sea:#e7eef7; --map-edge:#ffffff; --accent:#0284c7;
+  --c-blue:#0284c7; --c-red:#dc2626; --c-orange:#ea580c; --c-yellow:#ca8a04; --c-green:#16a34a; --c-violet:#7c3aed; --c-amber:#d97706; color-scheme:light}}
+:root[data-theme="light"]{
+  --bg:#eef2f7; --panel:#ffffff; --panel-2:#f4f7fb; --line:#d9e1ec; --fg:#14213a; --muted:#5b6b85; --dim:#9aa7bb;
+  --map-sea:#e7eef7; --map-edge:#ffffff; --accent:#0284c7;
+  --c-blue:#0284c7; --c-red:#dc2626; --c-orange:#ea580c; --c-yellow:#ca8a04; --c-green:#16a34a; --c-violet:#7c3aed; --c-amber:#d97706; color-scheme:light}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);margin:0}
+.wrap{direction:rtl;padding-block:18px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1680px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(20px,2.2vw,28px);margin:0;font-weight:700;text-wrap:balance}
+.sub{margin:4px 0 0;color:var(--muted);font-size:13px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,button{font-family:var(--font);font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+button{cursor:pointer}
+select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.kpi .t{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.kpi .v{font-size:clamp(19px,1.8vw,26px);font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi .n{font-size:11px;color:var(--dim);margin-top:2px}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--c-amber);box-shadow:0 0 0 0 var(--c-amber);animation:ping 1.6s infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c-amber) 70%,transparent)}100%{box-shadow:0 0 0 9px transparent}}
+.clearbar{display:flex;justify-content:flex-start;gap:8px;min-height:0}
+.clearbar button{border-color:var(--c-red);color:var(--c-red)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr) minmax(0,1fr);gap:12px;align-items:start}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 12px 10px;min-width:0}
+.card h3{margin:0 0 8px;font-size:13.5px;font-weight:600;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card h3 small{font-weight:400;color:var(--dim);font-size:11px}
+svg{display:block;width:100%;height:auto;overflow:visible;direction:ltr}
+svg text{font-family:var(--font);fill:var(--muted);font-size:10px}
+.bar{cursor:pointer;transition:opacity .15s}
+.mapcard{padding:0;overflow:hidden;position:relative}
+.maphead{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.maphead h3{margin:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:5px 10px;border-radius:999px;font-size:12px;background:var(--panel-2)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#04121f}
+#map{background:var(--map-sea);aspect-ratio:1.35/1;max-width:100%}
+#map .reg{stroke:var(--map-edge);stroke-width:.8;cursor:pointer;transition:opacity .2s}
+#map .reg:hover{stroke:var(--fg);stroke-width:1.6}
+#map .lbl{font-size:15px;font-weight:600;fill:var(--fg);paint-order:stroke;stroke:var(--map-sea);stroke-width:3px;pointer-events:none}
+.pulse{fill:none;stroke:var(--c-red);stroke-width:2;animation:pulse 2s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(2.2)}}
+.legend{display:flex;flex-wrap:wrap;gap:10px;padding:8px 12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:4px;vertical-align:-2px}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.6;max-width:260px;box-shadow:0 8px 24px rgb(0 0 0 / .35);direction:rtl}
+#tip b{color:var(--fg)}
+.foot{color:var(--dim);font-size:11.5px;line-height:1.7}
+.foot b{color:var(--muted)}
+.sim{color:var(--c-amber)}
+@media (max-width:1100px){.grid{grid-template-columns:1fr 1fr}.grid .center{grid-column:1/-1;order:-1}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.pulse,.live-dot{animation:none}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>مرصد الخدمات الصحية – المملكة العربية السعودية</h1>
+      <p class="sub">رصد توزيع المستشفيات والأسرّة والكوادر على المناطق الـ13 · الكتاب الإحصائي لوزارة الصحة 2023</p>
+    </div>
+    <div class="filters">
+      <select id="fRegion" aria-label="المنطقة"><option value="">كل المناطق</option></select>
+      <select id="fLevel" aria-label="مستوى الأولوية"><option value="">كل مستويات الأولوية</option></select>
+      <select id="fBeds" aria-label="الأسرّة لكل 10 آلاف">
+        <option value="">كل قيم الأسرّة</option><option value="25">أقل من 25 سرير/10 آلاف</option><option value="30">أقل من 30 سرير/10 آلاف</option><option value="200">30 فأكثر</option>
+      </select>
+      <button id="themeBtn" type="button" aria-label="تبديل الوضع">◐ الوضع</button>
+    </div>
+  </header>
+
+  <section class="kpis" aria-label="المؤشرات">
+    <div class="kpi"><div class="t">المستشفيات</div><div class="v" id="kHosp" style="color:var(--c-blue)">–</div><div class="n">كل القطاعات · 2023</div></div>
+    <div class="kpi"><div class="t">الأسرّة</div><div class="v" id="kBeds" style="color:var(--c-violet)">–</div><div class="n" id="kBedsN">–</div></div>
+    <div class="kpi"><div class="t">زيارات المرضى 2023</div><div class="v" id="kVis" style="color:var(--c-blue)">–</div><div class="n">رعاية أولية + عيادات + طوارئ</div></div>
+    <div class="kpi"><div class="t">المنوّمون 2023</div><div class="v" id="kInp" style="color:var(--c-green)">–</div><div class="n">مستشفيات وزارة الصحة</div></div>
+    <div class="kpi"><div class="t">مناطق أولوية حرجة</div><div class="v" id="kCrit" style="color:var(--c-red)">–</div><div class="n">مؤشر الاحتياج ≥ 60</div></div>
+    <div class="kpi"><div class="t"><span class="live-dot" aria-hidden="true"></span>زيارات الساعة الآن</div><div class="v" id="kLive" style="color:var(--c-amber)">–</div><div class="n sim">بيانات محاكاة · تتحدّث كل 5 ثوانٍ</div></div>
+  </section>
+
+  <div class="clearbar"><button id="clearBtn" type="button" hidden>إلغاء الفلتر ✕</button></div>
+
+  <div class="grid">
+    <div class="col">
+      <div class="card"><h3>الأسرّة حسب القطاع</h3><div id="cSector"></div></div>
+      <div class="card"><h3>مستويات أولوية الاحتياج <small>اضغط للفلترة</small></h3><div id="cLevels"></div></div>
+      <div class="card"><h3>أسرّة لكل 10 آلاف نسمة <small>الخط = المعدل الوطني</small></h3><div id="cBeds"></div></div>
+      <div class="card"><h3>أطباء لكل 10 آلاف نسمة</h3><div id="cPhys"></div></div>
+    </div>
+
+    <div class="col center">
+      <div class="card mapcard">
+        <div class="maphead">
+          <h3>خريطة الخدمات الصحية</h3>
+          <div class="chips" role="group" aria-label="مؤشر الخريطة">
+            <button class="chip" data-m="beds" aria-pressed="true" type="button">أسرّة/10 آلاف</button>
+            <button class="chip" data-m="need" aria-pressed="false" type="button">أولوية الاحتياج</button>
+            <button class="chip" data-m="far" aria-pressed="false" type="button">أبعد من 30 كم</button>
+          </div>
+        </div>
+        <svg id="map" role="img" aria-label="خريطة مناطق المملكة"></svg>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="card"><h3>التغذية اللحظية – زيارات/ساعة <small class="sim">محاكاة من المعدلات السنوية الرسمية</small></h3><div id="cLive"></div></div>
+    </div>
+
+    <div class="col">
+      <div class="card"><h3>عجز الأسرّة <small>للوصول للمعدل الوطني</small></h3><div id="cDef"></div></div>
+      <div class="card"><h3>السكان أبعد من 30 كم عن مستشفى</h3><div id="cFar"></div></div>
+      <div class="card"><h3>الزيارات لكل فرد</h3><div id="cVpc"></div></div>
+      <div class="card"><h3>اتجاه الزيارات 2019–2023</h3><div id="cTrend"></div></div>
+    </div>
+  </div>
+
+  <p class="foot"><b>المصادر:</b> الكتاب الإحصائي لوزارة الصحة 2023 (20 منطقة صحية مجمّعة إلى 13 منطقة إدارية)، تعداد 2022 (الهيئة العامة للإحصاء)، مواقع المستشفيات OpenStreetMap، الحدود geoBoundaries، توزيع السكان WorldPop 2020.
+  <b>مؤشر الاحتياج</b> = 40% نقص الأسرّة + 35% السكان الأبعد من 30 كم + 25% إشغال الأسرّة.
+  <span class="sim"><b>التغذية اللحظية بيانات محاكاة</b> لعرض فكرة التحديث اللحظي وليست أرقامًا فعلية.</span></p>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const fmt = n => n == null ? "–" : Math.round(n).toLocaleString("en-US");
+const fmt1 = n => n == null ? "–" : (+n).toLocaleString("en-US", {maximumFractionDigits: 1});
+const big = n => n >= 1e6 ? (n / 1e6).toLocaleString("en-US", {maximumFractionDigits: 1}) + " مليون" : fmt(n);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const LEVELS = [
+  {k:"حرجة", min:60, c:"--c-red"}, {k:"مرتفعة", min:45, c:"--c-orange"}, {k:"متوسطة", min:30, c:"--c-yellow"}, {k:"منخفضة", min:-1, c:"--c-green"}];
+const levelOf = v => LEVELS.find(l => v >= l.min);
+const W = [0.35,0.3,0.25,0.22,0.22,0.3,0.5,0.8,1.2,1.5,1.6,1.55,1.3,1.2,1.25,1.3,1.35,1.45,1.6,1.7,1.6,1.3,0.9,0.6];
+const Wm = W.reduce((a,b)=>a+b)/24;
+
+let D, R = [], NAT = 0, state = {region:"", level:"", beds:"", metric:"beds"}, live = [];
+const tip = $("tip");
+function showTip(ev, html){ tip.innerHTML = html; tip.hidden = false; const x = Math.min(ev.clientX + 14, innerWidth - 270), y = Math.min(ev.clientY + 14, innerHeight - 120); tip.style.left = x + "px"; tip.style.top = y + "px"; }
+const hideTip = () => tip.hidden = true;
+
+function matches(a){
+  if (state.region && a.RegionAr !== state.region) return false;
+  if (state.level && levelOf(a.NeedIdx).k !== state.level) return false;
+  if (state.beds){ const b = +state.beds; if (b === 200 ? a.Beds10k < 30 : a.Beds10k >= b) return false; }
+  return true;
+}
+const active = () => R.filter(matches);
+const filtered = () => state.region || state.level || state.beds;
+
+/* ---------- charts ---------- */
+function hbar(host, rows, {color, unit = "", ref = null, digits = 1}){
+  host.innerHTML = "";
+  const w = 300, rh = 17, padL = 82, padR = 58, h = rows.length * rh + 18;
+  const s = el("svg", {viewBox:`0 0 ${w} ${h}`}, host);
+  const max = Math.max(...rows.map(r => r.v), ref || 0) || 1;
+  const x = v => (w - padL - padR) * v / max;
+  rows.forEach((r, i) => {
+    const y = i * rh + 2, on = !filtered() || matches(r.a);
+    const g = el("g", {class:"bar", opacity: on ? 1 : .25, tabindex:0, role:"button", "aria-label":`${r.k}: ${fmt1(r.v)}`}, s);
+    el("rect", {x: w - padL - x(r.v), y, width: Math.max(x(r.v), 1), height: rh - 5, rx: 2, fill: css(color)}, g);
+    const t = el("text", {x: w - padL + 6, y: y + rh - 7, "text-anchor":"start"}, g); t.textContent = r.k;
+    const tv = el("text", {x: w - padL - x(r.v) - 4, y: y + rh - 7, "text-anchor":"end", style:"font-variant-numeric:tabular-nums"}, g); tv.textContent = digits ? fmt1(r.v) : fmt(r.v);
+    const pick = () => setRegion(state.region === r.k ? "" : r.k);
+    g.addEventListener("click", pick); g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); }});
+    g.addEventListener("mousemove", e => showTip(e, `<b>${esc(r.k)}</b><br>${esc(digits ? fmt1(r.v) : fmt(r.v))} ${esc(unit)}`)); g.addEventListener("mouseleave", hideTip);
+  });
+  if (ref){ const rx = w - padL - x(ref); el("line", {x1: rx, x2: rx, y1: 0, y2: h - 14, stroke: css("--fg"), "stroke-dasharray":"3 3", "stroke-width":1, opacity:.6}, s);
+    const t = el("text", {x: rx, y: h - 3, "text-anchor":"middle"}, s); t.textContent = "المعدل " + ref; }
+}
+function donut(host, parts, {onPick, selected}){
+  host.innerHTML = "";
+  const s = el("svg", {viewBox:"0 0 300 130"}, host);
+  const tot = parts.reduce((a, p) => a + p.v, 0) || 1, cx = 230, cy = 65, r = 52, ri = 32;
+  let a0 = -Math.PI / 2;
+  parts.forEach(p => {
+    const a1 = a0 + 2 * Math.PI * p.v / tot, large = a1 - a0 > Math.PI ? 1 : 0;
+    const P = (a, rr) => [cx + rr * Math.cos(a), cy + rr * Math.sin(a)];
+    const [x0,y0] = P(a0,r), [x1,y1] = P(a1,r), [x2,y2] = P(a1,ri), [x3,y3] = P(a0,ri);
+    const d = p.v >= tot ? `M${cx} ${cy-r}A${r} ${r} 0 1 1 ${cx-.01} ${cy-r}L${cx-.01} ${cy-ri}A${ri} ${ri} 0 1 0 ${cx} ${cy-ri}Z`
+      : `M${x0} ${y0}A${r} ${r} 0 ${large} 1 ${x1} ${y1}L${x2} ${y2}A${ri} ${ri} 0 ${large} 0 ${x3} ${y3}Z`;
+    const path = el("path", {d, fill: css(p.c), stroke: css("--panel"), "stroke-width": 1.5, class: onPick ? "bar" : "", opacity: selected && selected !== p.k ? .3 : 1}, s);
+    path.addEventListener("mousemove", e => showTip(e, `<b>${esc(p.k)}</b><br>${esc(fmt(p.v))} ${esc(p.u || "")} · ${(100 * p.v / tot).toFixed(1)}%`)); path.addEventListener("mouseleave", hideTip);
+    if (onPick) path.addEventListener("click", () => onPick(p.k));
+    a0 = a1;
+  });
+  parts.forEach((p, i) => {
+    const y = 22 + i * 24, g = el("g", {class: onPick ? "bar" : "", opacity: selected && selected !== p.k ? .4 : 1}, s);
+    el("rect", {x: 150, y: y - 9, width: 10, height: 10, rx: 2, fill: css(p.c)}, g);
+    const t = el("text", {x: 144, y, "text-anchor":"end", style:"font-size:11px;fill:" + css("--fg")}, g); t.textContent = p.k;
+    const t2 = el("text", {x: 4, y, "text-anchor":"start", style:"font-variant-numeric:tabular-nums"}, g); t2.textContent = fmt(p.v);
+    if (onPick) g.addEventListener("click", () => onPick(p.k));
+  });
+}
+function line(host, pts, {color, labels, h = 120, w = 300, area = true, fmtY = fmt}){
+  host.innerHTML = "";
+  const pl = 6, pr = 44, pt = 10, pb = 18;
+  const s = el("svg", {viewBox:`0 0 ${w} ${h}`}, host);
+  if (!pts.length) return;
+  let lo = Math.min(...pts), hi = Math.max(...pts); if (hi === lo) { hi += 1; lo -= 1; } const pad = (hi - lo) * .15; lo -= pad; hi += pad;
+  const X = i => pl + (w - pl - pr) * (pts.length === 1 ? .5 : i / (pts.length - 1)), Y = v => pt + (h - pt - pb) * (1 - (v - lo) / (hi - lo));
+  [0, .5, 1].forEach(f => { const v = lo + (hi - lo) * f, y = Y(v); el("line", {x1: pl, x2: w - pr, y1: y, y2: y, stroke: css("--line"), "stroke-width": .8}, s);
+    const t = el("text", {x: w - pr + 4, y: y + 3, "text-anchor":"start", style:"font-variant-numeric:tabular-nums"}, s); t.textContent = fmtY(v); });
+  const d = pts.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join("");
+  if (area) el("path", {d: d + `L${X(pts.length - 1)} ${h - pb}L${X(0)} ${h - pb}Z`, fill: css(color), opacity: .14}, s);
+  el("path", {d, fill: "none", stroke: css(color), "stroke-width": 2, "stroke-linejoin":"round"}, s);
+  const li = pts.length - 1; el("circle", {cx: X(li), cy: Y(pts[li]), r: 3.5, fill: css(color)}, s);
+  if (labels) labels.forEach((lb, i) => { if (lb == null) return; const t = el("text", {x: X(i), y: h - 4, "text-anchor":"middle"}, s); t.textContent = lb; });
+}
+
+/* ---------- map ---------- */
+const LON0 = 34.4, LON1 = 55.8, LAT0 = 16.2, LAT1 = 32.3, K = Math.cos(24 * Math.PI / 180), MW = 1000, MH = Math.round(MW * (LAT1 - LAT0) / ((LON1 - LON0) * K));
+const px = (lon, lat) => [(lon - LON0) / (LON1 - LON0) * MW, (LAT1 - lat) / (LAT1 - LAT0) * MH];
+const METRICS = {
+  beds: {f: a => a.Beds10k, title: "أسرّة لكل 10 آلاف", stops: [[0,"#7f1d1d"],[22,"#b45309"],[27,"#0e7490"],[32,"#0369a1"]], labels: ["أقل من 22","22–27","27–32","32 فأكثر"]},
+  need: {f: a => a.NeedIdx, title: "أولوية الاحتياج", level: true},
+  far:  {f: a => a.PopBeyPct, title: "% السكان أبعد من 30 كم", stops: [[0,"#14532d"],[15,"#a16207"],[30,"#c2410c"],[50,"#991b1b"]], labels: ["أقل من 15%","15–30%","30–50%","50% فأكثر"]}
+};
+function regColor(a){
+  const m = METRICS[state.metric];
+  if (m.level) return css(levelOf(a.NeedIdx).c);
+  let c = m.stops[0][1]; for (const [t, col] of m.stops) if (m.f(a) >= t) c = col; return c;
+}
+let mapG;
+function buildMap(){
+  const s = $("map"); s.setAttribute("viewBox", `0 0 ${MW} ${MH}`); s.innerHTML = "";
+  const defs = el("defs", {}, s);
+  const grad = el("radialGradient", {id:"heat"}, defs);
+  el("stop", {offset:"0%", "stop-color":"#ff6b3d", "stop-opacity":".55"}, grad); el("stop", {offset:"100%", "stop-color":"#ff6b3d", "stop-opacity":"0"}, grad);
+  mapG = {regions: el("g", {}, s), heat: el("g", {style:"mix-blend-mode:screen", "pointer-events":"none"}, s), dots: el("g", {"pointer-events":"none"}, s), pulse: el("g", {"pointer-events":"none"}, s), labels: el("g", {}, s)};
+  R.forEach(a => {
+    const rg = D.regions.find(x => x.a === a);
+    const d = rg.rings.map(ring => ring.map((p, i) => (i ? "L" : "M") + px(p[0], p[1]).map(v => v.toFixed(1)).join(" ")).join("") + "Z").join("");
+    const p = el("path", {d, class:"reg", tabindex:0, role:"button", "aria-label": a.RegionAr}, mapG.regions); a._path = p;
+    p.addEventListener("click", () => setRegion(state.region === a.RegionAr ? "" : a.RegionAr));
+    p.addEventListener("keydown", e => { if (e.key === "Enter") setRegion(state.region === a.RegionAr ? "" : a.RegionAr); });
+    p.addEventListener("mousemove", e => showTip(e, `<b>${esc(a.RegionAr)}</b> · أولوية ${esc(levelOf(a.NeedIdx).k)} (${esc(fmt1(a.NeedIdx))})<br>`
+      + `السكان ${esc(fmt(a.Pop2022))} · مستشفيات ${esc(fmt(a.HospAll))}<br>أسرّة ${esc(fmt(a.Beds))} (${esc(fmt1(a.Beds10k))}/10 آلاف)<br>`
+      + `أطباء ${esc(fmt(a.Phys))} · زيارات ${esc(big(a.Visits23))}<br>أبعد من 30 كم: ${esc(fmt(a.PopBey30))} (${esc(fmt1(a.PopBeyPct))}%)`));
+    p.addEventListener("mouseleave", hideTip);
+    const [lx, ly] = px(a.lx, a.ly); const t = el("text", {x: lx, y: ly, class:"lbl", "text-anchor":"middle"}, mapG.labels); t.textContent = a.RegionAr; a._lbl = t; a._xy = [lx, ly];
+  });
+  D.facilities.forEach(f => {
+    const [x, y] = px(f[0], f[1]); const hosp = f[2] === "Hospital";
+    if (hosp) el("circle", {cx: x, cy: y, r: 13, fill: "url(#heat)", opacity: .55}, mapG.heat);
+    const c = el("circle", {cx: x, cy: y, r: hosp ? 2.4 : 1.6, fill: hosp ? css("--c-red") : css("--c-blue"), opacity: .9}, mapG.dots); c._r = f[3];
+  });
+}
+function paintMap(){
+  const any = filtered();
+  R.forEach(a => { const on = !any || matches(a); a._path.setAttribute("fill", regColor(a)); a._path.style.opacity = on ? .92 : .22; a._lbl.style.opacity = on ? 1 : .35; });
+  [...mapG.dots.children].forEach(c => c.style.opacity = !any || R.some(a => a.RegionAr === c._r && matches(a)) ? .9 : .12);
+  mapG.pulse.innerHTML = "";
+  R.filter(a => a.NeedIdx >= 60 && (!any || matches(a))).forEach(a => { const [x, y] = a._xy; el("circle", {cx: x, cy: y - 14, r: 16, class:"pulse"}, mapG.pulse); el("circle", {cx: x, cy: y - 14, r: 4, fill: css("--c-red")}, mapG.pulse); });
+  const m = METRICS[state.metric], lg = $("legend");
+  const items = m.level ? LEVELS.map(l => [css(l.c), "أولوية " + l.k]) : m.stops.map((s, i) => [s[1], m.labels[i]]);
+  lg.innerHTML = `<span>${esc(m.title)}:</span>` + items.map(([c, t]) => `<span><i style="background:${c}"></i>${esc(t)}</span>`).join("")
+    + `<span><i style="background:${css("--c-red")};border-radius:50%"></i>مستشفى</span><span><i style="background:${css("--c-blue")};border-radius:50%"></i>مركز صحي</span>`;
+}
+
+/* ---------- live simulation ---------- */
+function liveTick(back = 0){
+  const now = new Date(Date.now() - back * 5000 + (3 * 60 + new Date().getTimezoneOffset()) * 60000);
+  const w = (W[now.getHours()] + (W[(now.getHours() + 1) % 24] - W[now.getHours()]) * now.getMinutes() / 60) / Wm;
+  const snap = {}; R.forEach(a => { const r = D.rates[a.RegionAr]; snap[a.RegionAr] = (r.PHC + r.OPD + r.ER) / 8760 * w * (0.9 + Math.random() * 0.2); });
+  live.push({t: now.toTimeString().slice(0, 8), v: snap}); if (live.length > 36) live.shift();
+}
+function paintLive(){
+  const regs = active().map(a => a.RegionAr), pts = live.map(p => regs.reduce((s, r) => s + p.v[r], 0));
+  $("kLive").textContent = pts.length ? fmt(pts[pts.length - 1]) : "–";
+  line($("cLive"), pts, {color:"--c-amber", labels: live.map((p, i) => i % 7 === 0 ? p.t : null), h: 120, w: 640});
+}
+
+/* ---------- render ---------- */
+function render(){
+  const A = active(), sum = k => A.reduce((s, a) => s + (a[k] || 0), 0);
+  const pop = sum("Pop2022");
+  $("kHosp").textContent = fmt(sum("HospAll"));
+  $("kBeds").textContent = fmt(sum("Beds"));
+  $("kBedsN").textContent = pop ? `${fmt1(sum("Beds") / pop * 1e4)} سرير/10 آلاف · الوطني ${NAT}` : "–";
+  $("kVis").textContent = big(sum("Visits23"));
+  $("kInp").textContent = big(sum("Inpat"));
+  $("kCrit").textContent = A.filter(a => a.NeedIdx >= 60).length;
+  $("clearBtn").hidden = !filtered();
+  $("fRegion").value = state.region; $("fLevel").value = state.level; $("fBeds").value = state.beds;
+  const regs = new Set(A.map(a => a.RegionAr));
+  const sec = {}; D.sector.forEach(([r, s, h, b]) => { if (regs.has(r)) sec[s] = (sec[s] || 0) + b; });
+  donut($("cSector"), [{k:"وزارة الصحة", v: sec["وزارة الصحة"] || 0, c:"--c-green", u:"سرير"}, {k:"القطاع الخاص", v: sec["القطاع الخاص"] || 0, c:"--c-orange", u:"سرير"}, {k:"جهات حكومية أخرى", v: sec["جهات حكومية أخرى"] || 0, c:"--c-blue", u:"سرير"}], {});
+  donut($("cLevels"), LEVELS.map(l => ({k: l.k, v: R.filter(a => levelOf(a.NeedIdx).k === l.k && (!state.region || a.RegionAr === state.region)).length, c: l.c, u: "منطقة"})),
+        {onPick: k => { state.level = state.level === k ? "" : k; render(); }, selected: state.level});
+  const rows = (k, sort = -1) => R.map(a => ({k: a.RegionAr, v: a[k] || 0, a})).sort((p, q) => sort * (p.v - q.v));
+  hbar($("cBeds"), rows("Beds10k"), {color:"--c-violet", unit:"سرير/10 آلاف", ref: NAT});
+  hbar($("cPhys"), rows("Phys10k"), {color:"--c-blue", unit:"طبيب/10 آلاف"});
+  hbar($("cDef"), rows("BedDef").filter(r => r.v > 0), {color:"--c-red", unit:"سرير", digits: 0});
+  hbar($("cFar"), rows("PopBey30"), {color:"--c-orange", unit:"نسمة", digits: 0});
+  hbar($("cVpc"), rows("VisitPC"), {color:"--c-green", unit:"زيارة لكل فرد"});
+  const yrs = ["2019","2020","2021","2022","2023"], tr = yrs.map(y => D.trend.filter(t => t[1] === y && regs.has(t[0])).reduce((s, t) => s + t[2], 0));
+  line($("cTrend"), tr, {color:"--c-blue", labels: yrs, fmtY: v => (v / 1e6).toFixed(0) + "م"});
+  paintMap(); paintLive();
+}
+function setRegion(r){ state.region = r; render(); }
+
+fetch("data.json").then(r => r.json()).then(data => {
+  D = data; R = D.regions.map(x => x.a).sort((p, q) => p.RegionAr.localeCompare(q.RegionAr, "ar"));
+  NAT = +(R.reduce((s, a) => s + a.Beds, 0) / R.reduce((s, a) => s + a.Pop2022, 0) * 1e4).toFixed(1);
+  R.forEach(a => $("fRegion").add(new Option(a.RegionAr, a.RegionAr)));
+  LEVELS.forEach(l => $("fLevel").add(new Option("أولوية " + l.k, l.k)));
+  for (let i = 24; i > 0; i--) liveTick(i);
+  buildMap(); render();
+  setInterval(() => { liveTick(); paintLive(); }, 5000);
+}).catch(() => { document.querySelector(".grid").insertAdjacentHTML("beforebegin", '<p class="foot">تعذّر تحميل البيانات. حدّث الصفحة.</p>'); });
+
+$("fRegion").addEventListener("change", e => { state.region = e.target.value; render(); });
+$("fLevel").addEventListener("change", e => { state.level = e.target.value; render(); });
+$("fBeds").addEventListener("change", e => { state.beds = e.target.value; render(); });
+$("clearBtn").addEventListener("click", () => { state.region = state.level = state.beds = ""; render(); });
+document.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => {
+  state.metric = b.dataset.m; document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c === b)); paintMap(); }));
+$("themeBtn").addEventListener("click", () => {
+  const root = document.documentElement, cur = root.dataset.theme || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  root.dataset.theme = cur === "dark" ? "light" : "dark"; try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+  if (D) { buildMap(); render(); }
+});
+try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+})();
+</script>
+
+</body>
+</html>
